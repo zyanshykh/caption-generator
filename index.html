@@ -1,80 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Caption Generator</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: system-ui, sans-serif; max-width: 480px; margin: auto; padding: 16px; }
-    input, select, button { width: 100%; padding: 12px; margin-top: 8px; font-size: 16px; }
-    button { cursor: pointer; }
-    .card { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin-top: 12px; }
-  </style>
-</head>
-<body>
-  <h1>Caption Generator</h1>
-  <input id="topic" placeholder="Topic, e.g. gur chai">
-  <select id="tone">
-    <option value="fun">Fun</option>
-    <option value="business">Business</option>
-  </select>
-  <button id="generate">Generate</button>
-  <div id="results"></div>
-
-  <script>
-    const templates = {
-      fun: [
-        t => `Mood: sirf ${t} 😍`,
-        t => `${t} ke baghair din adhoora ✨`,
-        t => `Ek baar ${t} try karo, phir batao 😉`
-      ],
-      business: [
-        t => `Quality ${t}, ab aapke liye. Order ke liye DM karein.`,
-        t => `${t} ki talash khatam. Aaj hi rabta karein.`,
-        t => `Bharosemand ${t} service. Details ke liye message karein.`
-      ]
-    };
-
-    const results = document.getElementById("results");
-
-    document.getElementById("generate").addEventListener("click", () => {
-      const topic = document.getElementById("topic").value.trim();
-      const tone = document.getElementById("tone").value;
-      results.textContent = "";
-
-      if (!topic) {
-        results.textContent = "Pehle topic likho.";
-        return;
-      }
-
-      const hashtag = "#" + topic.replace(/[^\p{L}\p{M}\p{N}]/gu, "");
-
-      templates[tone].forEach(make => {
-        const text = `${make(topic)}\n${hashtag} #Karachi`;
-
-        const card = document.createElement("div");
-        card.className = "card";
-
-        const p = document.createElement("p");
-        p.style.whiteSpace = "pre-line";
-        p.textContent = text;
-
-        const copy = document.createElement("button");
-        copy.textContent = "Copy";
-        copy.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(text);
-            copy.textContent = "Copied!";
-          } catch {
-            copy.textContent = "Copy nahi hua, text select karo";
-          }
-        });
-
-        card.append(p, copy);
-        results.append(card);
-      });
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caption Generator</title>
+<style>
+body{font-family:sans-serif;max-width:480px;margin:auto;padding:16px}
+input,select,button{width:100%;box-sizing:border-box;padding:12px;margin-top:8px;font-size:16px}
+</style>
+<h1>Caption Generator</h1>
+<input id="topic" placeholder="Topic, e.g. gur chai">
+<select id="tone">
+  <option value="fun">Fun</option>
+  <option value="business">Business</option>
+</select>
+<button id="btn">Generate</button>
+<div id="results"></div>
+<script>
+const $ = id => document.getElementById(id);
+$("btn").onclick = async () => {
+  const box = $("results");
+  box.textContent = "Loading...";
+  try {
+    const q = new URLSearchParams({ topic: $("topic").value, tone: $("tone").value });
+    const res = await fetch("/api/caption?" + q);
+    const data = await res.json();
+    if (!res.ok) { box.textContent = data.error; return; }
+    box.textContent = "";
+    data.captions.forEach(text => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      const copy = document.createElement("button");
+      copy.textContent = "Copy";
+      copy.onclick = () => navigator.clipboard.writeText(text)
+        .then(() => copy.textContent = "Copied!");
+      box.append(p, copy);
     });
-  </script>
-</body>
-</html>
+  } catch {
+    box.textContent = "Error, dobara try karo";
+  }
+};
+</script>
